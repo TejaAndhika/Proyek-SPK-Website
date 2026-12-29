@@ -10,7 +10,7 @@ TOPSIS memakai bobot sama rata, sedangkan AHP-TOPSIS memakai bobot AHP.
 ## Instalasi
 1. Salin atau clone proyek ke folder `htdocs`.
 2. Jalankan Apache dan MySQL.
-3. Impor `database.sql` lewat phpMyAdmin.
+3. Impor `database.sql`, lalu `login.sql`, lewat phpMyAdmin.
 4. Sesuaikan koneksi database di `config.php`.
 5. Buka `http://localhost/Proyek-SPK-Website/`.
 
@@ -25,3 +25,12 @@ TOPSIS memakai bobot sama rata, sedangkan AHP-TOPSIS memakai bobot AHP.
 ## Catatan
 - Data contoh di `database.sql` bersifat fiktif.
 - Kesimpulan memakai rata-rata peringkat empat metode; jika seri, dipakai peringkat AHP-TOPSIS.
+
+## Akun awal
+| Username | Password | Hak akses |
+|---|---|---|
+| admin | admin123 | Semua halaman |
+| lurah | lurah123 | Dashboard, tahapan metode, perbandingan, kesimpulan |
+
+Ganti password ini sebelum dipakai di luar laptop sendiri.
+Centang "Tetap masuk" untuk menyimpan cookie selama 30 hari. Tombol Keluar mengakhiri session dan menghapus cookie.

@@ -19,6 +19,11 @@ function aktif(string $berkas): string
   <div class="rangka">
     <aside class="sisi">
       <div class="nama-aplikasi">SPK Kelurahan</div>
+      <form method="post" action="logout.php">
+        <input type="hidden" name="token" value="<?= token() ?>">
+        <p><?= e($_SESSION['nama'] ?? '') ?></p>
+        <button class="tombol tombol-tepi" type="submit">Keluar</button>
+      </form>
       <nav class="menu" aria-label="Menu">
         <div class="menu-kelompok">
           <a href="index.php"<?= aktif('index.php') ?>>

@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($ids as $id) {
         $ubah->execute([$hasil['konsisten'] ? round($hasil['bobot'][$id], 8) : null, $id]);
     }
+    dataBerubah();
     db()->commit();
 
     $hasil['konsisten']

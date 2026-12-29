@@ -1,6 +1,6 @@
 <?php
-session_start();
 require __DIR__ . '/../config.php';
+require __DIR__ . '/auth.php';
 foreach (['Ahp', 'Saw', 'Wp', 'Topsis'] as $kelas) {
     require __DIR__ . "/../spk/$kelas.php";
 }
@@ -104,3 +104,11 @@ function jalankan(string $metode, array $d): array
         'AHP-TOPSIS' => Topsis::hitung($d['x'], $d['bobot'], $d['jenis']),
     };
 }
+
+/** Data berubah: hasil lama tidak berlaku lagi */
+function dataBerubah(): void
+{
+    db()->exec('DELETE FROM perhitungan');
+}
+
+jagaHalaman();
