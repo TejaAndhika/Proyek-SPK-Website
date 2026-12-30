@@ -73,9 +73,9 @@ function aktif(string $berkas): string
     </aside>
 
     <main class="utama">
-<?php foreach (['sukses' => '', 'gagal' => ' peringatan'] as $jenis => $kelas): ?>
-  <?php if (isset($_SESSION[$jenis])): ?>
-    <p class="status<?= $kelas ?>" role="status"><?= e($_SESSION[$jenis]) ?></p>
-    <?php unset($_SESSION[$jenis]); ?>
+<?php foreach (['sukses' => '', 'gagal' => ' peringatan'] as $tipe => $kelas): ?>
+  <?php if (isset($_SESSION[$tipe])): ?>
+    <p class="status<?= $kelas ?>" role="status"><?= e($_SESSION[$tipe]) ?></p>
+    <?php unset($_SESSION[$tipe]); ?>
   <?php endif; ?>
 <?php endforeach; ?>

@@ -63,38 +63,22 @@ foreach ($metode as $m) {
         'juara' => 100 * $juaraTetap / $s, 'geser' => $geser / $s, 'skenario' => $s];
 }
 
-/** Kalimat ringkas perbedaan urutan dua metode */
-$banding = function (string $a, string $b) use ($dasar, $spearman, $d, $n): string {
-    $selisih = [];
-    foreach ($dasar[$a] as $i => $r) {
-        if ($r !== $dasar[$b][$i]) {
-            $selisih[$i] = abs($r - $dasar[$b][$i]);
-        }
-    }
-    $rho = number_format($spearman($dasar[$a], $dasar[$b]), 4);
-    if (!$selisih) {
-        return "Urutan $a dan $b sama persis (Spearman $rho).";
-    }
-    arsort($selisih);
-    $i = array_key_first($selisih);
-    return "Urutan $a dan $b tidak sama: " . count($selisih) . " dari $n usulan berbeda posisi (Spearman $rho). "
-        . "Selisih terbesar pada {$d['nama'][$i]}: peringkat {$dasar[$a][$i]} di $a dan {$dasar[$b][$i]} di $b.";
-};
-
-// Usulan yang posisinya paling berbeda antara WP dan SAW
-$beda = [];
-foreach ($dasar['WP'] as $i => $r) {
-    $beda[$i] = abs($r - $dasar['SAW'][$i]);
-}
-arsort($beda);
-$iBeda = array_key_first($beda);
-$norm = $hitung('SAW', $d['bobot'])['normalisasi'][$iBeda];
-asort($norm);
-$kLemah = array_key_first($norm);
-
 $urut = $stabil;
 uasort($urut, fn ($p, $q) => [$q['rho'], $p['geser']] <=> [$p['rho'], $q['geser']]);
-[$pertama, $kedua] = array_keys($urut);
+$terstabil = array_keys(array_filter($urut, fn ($v) => abs($v['rho'] - reset($urut)['rho']) < 0.001));
+
+$norm = $hitung('SAW', $d['bobot'])['normalisasi'];
+// Usulan yang posisinya berbeda antara dua metode, selisih terbesar di atas
+$berbeda = function (string $a, string $b) use ($dasar): array {
+    $hasil = [];
+    foreach ($dasar[$a] as $i => $r) {
+        if ($r !== $dasar[$b][$i]) {
+            $hasil[$i] = $dasar[$b][$i] - $r; // positif = lebih unggul di metode $a
+        }
+    }
+    uasort($hasil, fn ($p, $q) => abs($q) <=> abs($p));
+    return $hasil;
+};
 ?>
 <section class="panel panel-tabel">
   <div class="panel-judul rapat"><h2>Korelasi Spearman</h2><span>Makin dekat ke 1, makin mirip urutannya</span></div>
@@ -121,24 +105,45 @@ uasort($urut, fn ($p, $q) => [$q['rho'], $p['geser']] <=> [$p['rho'], $q['geser'
   </table></div>
 </section>
 
-<section class="panel">
-  <h2>Analisis perbandingan metode</h2>
-  <h3>Apakah TOPSIS menghasilkan ranking yang sama dengan SAW?</h3>
-  <p><?= e($banding('TOPSIS', 'SAW')) ?></p>
-  <p>TOPSIS di sini memakai bobot sama rata, sedangkan SAW memakai bobot AHP. Untuk melihat pengaruh metodenya saja, bandingkan dengan bobot yang sama: <?= e($banding('AHP-TOPSIS', 'SAW')) ?></p>
-
-  <h3>Mengapa WP menghasilkan urutan berbeda?</h3>
-  <p><?= e($banding('WP', 'SAW')) ?></p>
-  <p>SAW menjumlahkan nilai berbobot, sehingga kelemahan di satu kriteria bisa ditutup kriteria lain. WP mengalikan nilai yang dipangkatkan, sehingga nilai yang rendah cenderung lebih menurunkan skor.
-  <?php if ($beda[$iBeda] > 0): ?>
-    Contohnya <?= e($d['nama'][$iBeda]) ?>, yang titik terlemahnya ada pada kriteria <?= e($d['kode'][$kLemah]) ?> (nilai ternormalisasi <?= number_format($norm[$kLemah], 2) ?>).
-  <?php endif; ?></p>
-
-  <h3>Metode mana yang paling stabil terhadap perubahan bobot?</h3>
-  <p><?php if (abs($urut[$pertama]['rho'] - $urut[$kedua]['rho']) < 0.001): ?>
-    <?= $pertama ?> dan <?= $kedua ?> hampir sama stabil (selisih rata-rata Spearman di bawah 0,001).
-  <?php else: ?>
-    <?= $pertama ?> paling stabil pada data ini, dengan rata-rata Spearman <?= number_format($urut[$pertama]['rho'], 4) ?> dan rata-rata <?= number_format($urut[$pertama]['geser'], 2) ?> usulan bergeser tiap skenario.
+<?php foreach ([
+    ['Apakah TOPSIS menghasilkan ranking yang sama dengan SAW?', 'TOPSIS', [['TOPSIS', 'SAW'], ['AHP-TOPSIS', 'SAW']]],
+    ['Mengapa WP menghasilkan urutan berbeda?', 'WP', [['WP', 'SAW']]],
+] as [$tanya, $utama, $pasangan]): $selisih = $berbeda($utama, 'SAW'); ?>
+<section class="panel panel-tabel">
+  <div class="panel-judul rapat"><h2><?= $tanya ?></h2></div>
+  <div class="gulir"><table>
+    <thead><tr><th>Pasangan</th><th>Hasil</th><th>Posisi berbeda</th><th>Spearman</th><th>Selisih terbesar</th></tr></thead>
+    <tbody>
+    <?php foreach ($pasangan as [$a, $b]): $p = $berbeda($a, $b); ?>
+      <tr><th scope="row"><?= "$a vs $b" ?></th><td><?= $p ? 'Tidak sama' : 'Sama' ?></td><td><?= count($p) ?> dari <?= $n ?></td>
+        <td><?= number_format($spearman($dasar[$a], $dasar[$b]), 4) ?></td><td><?= $p ? abs(reset($p)) : 0 ?> peringkat</td></tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php if ($selisih): ?>
+  <div class="gulir"><table>
+    <thead><tr><th>Usulan</th><th><?= $utama ?></th><th>SAW</th><th>Selisih</th><?php if ($utama === 'WP'): ?><th>Kriteria terlemah</th><th>Nilai ternormalisasi</th><?php endif; ?></tr></thead>
+    <tbody>
+    <?php foreach ($selisih as $i => $v): asort($norm[$i]); $k = array_key_first($norm[$i]); ?>
+      <tr><th scope="row"><?= e($d['nama'][$i]) ?></th><td><?= $dasar[$utama][$i] ?></td><td><?= $dasar['SAW'][$i] ?></td><td><?= sprintf('%+d', $v) ?></td>
+        <?php if ($utama === 'WP'): ?><td><?= e($d['kode'][$k]) ?></td><td><?= number_format($norm[$i][$k], 2) ?></td><?php endif; ?></tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
   <?php endif; ?>
-  Kesimpulan ini hanya berlaku untuk data dan rentang perubahan yang diuji.</p>
 </section>
+<?php endforeach; ?>
+
+<section class="panel">
+  <h2>Metode mana yang paling stabil terhadap perubahan bobot?</h2>
+  <div class="nilai-besar"><?= implode(' dan ', $terstabil) ?></div>
+  <div class="label">Rata-rata Spearman tertinggi: <?= number_format(reset($urut)['rho'], 4) ?></div>
+  <h3>Rata-rata usulan bergeser per skenario (makin kecil makin stabil)</h3>
+  <div class="chart chart-batang" id="chart-stabil"></div>
+</section>
+<?php
+$item = [];
+foreach ($stabil as $m => $v) {
+    $item[] = ['id' => $m, 'nama' => $m, 'nilai' => $v['geser']];
+}
+$skrip = '<script>UI.chartBatang("#chart-stabil", { item: ' . js($item) . ', format: (v) => v.toFixed(2) });</script>';
