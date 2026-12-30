@@ -76,5 +76,6 @@ require __DIR__ . '/includes/header.php';
       </table>
     </div>
   </section>
+<?php require __DIR__ . '/includes/analisis.php'; ?>
 <?php endif;
 require __DIR__ . '/includes/footer.php';
